@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cas pratique : Chauffe-eau d'atelier</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 20px;
+    background: #f4f6f8;
+    color: #222;
+    line-height: 1.6;
+  }
+  h1 {
+    color: #1a4d7a;
+    border-bottom: 3px solid #1a4d7a;
+    padding-bottom: 10px;
+  }
+  .formules {
+    background: #fff8e1;
+    border-left: 5px solid #f9a825;
+    padding: 15px 20px;
+    border-radius: 6px;
+    margin-bottom: 25px;
+  }
+  .formules h2 {
+    margin-top: 0;
+    color: #b26a00;
+    font-size: 1.1em;
+  }
+  .formules ul { margin: 8px 0; padding-left: 20px; }
+  .formules li { margin: 6px 0; }
+  .formules code {
+    background: #fff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+    color: #b26a00;
+    font-size: 1.05em;
+  }
+  .enonce {
+    background: #e3f2fd;
+    border-left: 5px solid #1976d2;
+    padding: 15px 20px;
+    border-radius: 6px;
+    margin-bottom: 25px;
+  }
+  .enonce h2 {
+    margin-top: 0;
+    color: #0d47a1;
+    font-size: 1.1em;
+  }
+  .enonce ul { margin: 8px 0; padding-left: 20px; }
+  .question {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+  .question h3 {
+    margin-top: 0;
+    color: #1a4d7a;
+  }
+  .brouillon {
+    background: #f5f5f5;
+    border: 1px dashed #999;
+    border-radius: 6px;
+    padding: 10px;
+    margin: 10px 0;
+    font-style: italic;
+    color: #555;
+    font-size: 0.95em;
+  }
+  .brouillon::before {
+    content: "✏️ ";
+  }
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 10px 0;
+  }
+  input[type="number"], input[type="text"] {
+    padding: 8px 12px;
+    font-size: 1em;
+    border: 2px solid #bbb;
+    border-radius: 5px;
+    width: 150px;
+  }
+  input:focus { outline: none; border-color: #1976d2; }
+  .unite { font-weight: bold; color: #555; }
+  .precision {
+    font-size: 0.85em;
+    color: #666;
+    font-style: italic;
+  }
+  button {
+    background: #1976d2;
+    color: white;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.95em;
+    font-weight: 600;
+    transition: background 0.2s;
+  }
+  button:hover { background: #0d47a1; }
+  button:disabled { background: #999; cursor: not-allowed; }
+  .feedback {
+    margin-top: 12px;
+    padding: 10px 15px;
+    border-radius: 5px;
+    display: none;
+  }
+  .feedback.correct {
+    background: #c8e6c9;
+    border-left: 4px solid #2e7d32;
+    color: #1b5e20;
+  }
+  .feedback.indice {
+    background: #fff3e0;
+    border-left: 4px solid #ef6c00;
+    color: #5d3a00;
+  }
+  .feedback.solution {
+    background: #ffe0b2;
+    border-left: 4px solid #e65100;
+    color: #4e2700;
+  }
+  .qcm-options { margin: 10px 0; }
+  .qcm-options label {
+    display: block;
+    padding: 10px;
+    margin: 6px 0;
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .qcm-options label:hover { background: #e3f2fd; }
+  .qcm-options input { margin-right: 10px; }
+  .progression {
+    background: #fff;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    text-align: center;
+    font-weight: 600;
+    color: #1a4d7a;
+  }
+</style>
+</head>
+<body>
+
+<h1>Exercice : Chauffe-eau électrique d'atelier</h1>
+
+<div class="progression">
+  Score : <span id="score">0</span> / 7 questions validées
+</div>
+
+<div class="formules">
+  <h2>📐 Rappel des formules à utiliser</h2>
+  <ul>
+    <li><strong>Puissance électrique</strong> : <code>P = U × I</code> &nbsp;&nbsp; (P en watts W, U en volts V, I en ampères A)</li>
+    <li><strong>Conversion</strong> : <code>1 kW = 1000 W</code> &nbsp;|&nbsp; <code>1 kWh = énergie d'1 kW pendant 1 h</code></li>
+    <li><strong>Énergie consommée</strong> : <code>E = P × t</code> &nbsp;&nbsp; (E en kWh si P en kW et t en h)</li>
+    <li><strong>Coût</strong> : <code>Coût = E × prix du kWh</code></li>
+    <li><strong>Loi des nœuds (dérivation)</strong> : <code>I<sub>total</sub> = I<sub>1</sub> + I<sub>2</sub></code></li>
+    <li><strong>Temps</strong> = <code>ΔT total ÷ vitesse de chauffe</code></li>
+  </ul>
+</div>
+
+<div class="enonce">
+  <h2>📋 Énoncé</h2>
+  <p>Dans l'atelier du lycée, un chauffe-eau électrique est utilisé pour fournir de l'eau chaude (nettoyage du matériel, lavage des mains des élèves après les TP).</p>
+  <ul>
+    <li>Volume du ballon : <strong>100 L</strong> (donnée non utilisée pour les calculs).</li>
+    <li>Chauffe-eau alimenté en <strong>230 V</strong>.</li>
+    <li>Intensité mesurée : <strong>I = 8,5 A</strong>.</li>
+    <li>À cette puissance, l'eau gagne <strong>ΔT = 7,0 °C par heure</strong>.</li>
+    <li>Température initiale de l'eau : <strong>18,0 °C</strong>.</li>
+    <li>Température cible : <strong>60,0 °C</strong>.</li>
+    <li>Prix de l'électricité : <strong>0,25 € / kWh</strong>.</li>
+  </ul>
+</div>
+
+<!-- QUESTION 1 -->
+<div class="question" data-q="1">
+  <h3>1. Calculer la <strong>puissance</strong> du chauffe-eau.</h3>
+  <div class="brouillon">Pose ton calcul sur ta feuille de brouillon avant de répondre.</div>
+  <div class="input-row">
+    <span>P =</span>
+    <input type="number" step="0.01" id="q1-input">
+    <span class="unite">W</span>
+    <span class="precision">(juste le nombre, sans unité)</span>
+    <button onclick="verifier(1)">Valider</button>
+  </div>
+  <div class="feedback" id="q1-feedback"></div>
+</div>
+
+<!-- QUESTION 2 -->
+<div class="question" data-q="2">
+  <h3>2. En <strong>combien de temps</strong> l'eau passe de 18,0 °C à 60,0 °C ?</h3>
+  <div class="brouillon">Calcule d'abord l'écart de température total, puis utilise la vitesse de chauffe.</div>
+  <div class="input-row">
+    <span>t =</span>
+    <input type="number" step="0.01" id="q2-input">
+    <span class="unite">h</span>
+    <span class="precision">(juste le nombre, sans unité)</span>
+    <button onclick="verifier(2)">Valider</button>
+  </div>
+  <div class="feedback" id="q2-feedback"></div>
+</div>
+
+<!-- QUESTION 3 -->
+<div class="question" data-q="3">
+  <h3>3. Quelle <strong>énergie</strong> (en kWh) est consommée pendant cette durée ?</h3>
+  <div class="brouillon">Attention aux unités : convertis la puissance en kW avant le calcul.</div>
+  <div class="input-row">
+    <span>E =</span>
+    <input type="number" step="0.01" id="q3-input">
+    <span class="unite">kWh</span>
+    <span class="precision">(arrondi à 2 chiffres après la virgule)</span>
+    <button onclick="verifier(3)">Valider</button>
+  </div>
+  <div class="feedback" id="q3-feedback"></div>
+</div>
+
+<!-- QUESTION 4 -->
+<div class="question" data-q="4">
+  <h3>4. Quel est le <strong>coût</strong> en euros ?</h3>
+  <div class="brouillon">Multiplie l'énergie consommée par le prix du kWh.</div>
+  <div class="input-row">
+    <span>Coût =</span>
+    <input type="number" step="0.01" id="q4-input">
+    <span class="unite">€</span>
+    <span class="precision">(arrondi à 2 chiffres après la virgule)</span>
+    <button onclick="verifier(4)">Valider</button>
+  </div>
+  <div class="feedback" id="q4-feedback"></div>
+</div>
+
+<h2 style="color:#1a4d7a; margin-top:30px;">5. On installe un <em>second chauffe-eau identique</em> en dérivation pour accélérer la chauffe.</h2>
+
+<!-- QUESTION 5a -->
+<div class="question" data-q="5a">
+  <h3>5.a) Quel est le <strong>courant total</strong> appelé sur l'installation (loi des nœuds) ?</h3>
+  <div class="brouillon">En dérivation, les courants s'additionnent. Les deux appareils sont identiques.</div>
+  <div class="input-row">
+    <span>I<sub>total</sub> =</span>
+    <input type="number" step="0.01" id="q5a-input">
+    <span class="unite">A</span>
+    <span class="precision">(juste le nombre, sans unité)</span>
+    <button onclick="verifier('5a')">Valider</button>
+  </div>
+  <div class="feedback" id="q5a-feedback"></div>
+</div>
+
+<!-- QUESTION 5b -->
+<div class="question" data-q="5b">
+  <h3>5.b) À puissance doublée, la vitesse de chauffe <strong>double</strong>. Nouveau <strong>temps de chauffe</strong> jusqu'à 60,0 °C ?</h3>
+  <div class="brouillon">Si la vitesse double, le temps est divisé par...</div>
+  <div class="input-row">
+    <span>t' =</span>
+    <input type="number" step="0.01" id="q5b-input">
+    <span class="unite">h</span>
+    <span class="precision">(juste le nombre, sans unité)</span>
+    <button onclick="verifier('5b')">Valider</button>
+  </div>
+  <div class="feedback" id="q5b-feedback"></div>
+</div>
+
+<!-- QUESTION 5c (QCM) -->
+<div class="question" data-q="5c">
+  <h3>5.c) Compare la <strong>consommation totale d'énergie</strong> et le <strong>coût</strong> avec un seul chauffe-eau.</h3>
+  <div class="brouillon">Calcule mentalement (ou au brouillon) : E = P × t. Si P est x2 et t est ÷2, que devient E ?</div>
+  <div class="qcm-options">
+    <label><input type="radio" name="q5c" value="A"> A) La consommation et le coût sont <strong>doublés</strong>, car il y a deux chauffe-eau.</label>
+    <label><input type="radio" name="q5c" value="B"> B) La consommation et le coût sont <strong>identiques</strong>, car la puissance double mais le temps est divisé par 2.</label>
+    <label><input type="radio" name="q5c" value="C"> C) La consommation est <strong>divisée par 2</strong>, car le temps de chauffe est plus court.</label>
+    <label><input type="radio" name="q5c" value="D"> D) Le coût augmente, mais la consommation d'énergie reste la même.</label>
+  </div>
+  <button onclick="verifier('5c')">Valider</button>
+  <div class="feedback" id="q5c-feedback"></div>
+</div>
+
+<script>
+// Réponses attendues
+const reponses = {
+  '1':  { val: 1955,  tol: 1,    type: 'num' },
+  '2':  { val: 6,     tol: 0.05, type: 'num' },
+  '3':  { val: 11.73, tol: 0.05, type: 'num' },
+  '4':  { val: 2.93,  tol: 0.02, type: 'num' },
+  '5a': { val: 17,    tol: 0.05, type: 'num' },
+  '5b': { val: 3,     tol: 0.05, type: 'num' },
+  '5c': { val: 'B',                type: 'qcm' }
+};
+
+// Indices progressifs
+const indices = {
+  '1': [
+    "💡 Indice 1 : Quelle formule relie la tension U, l'intensité I et la puissance P ? Regarde le rappel des formules en haut.",
+    "💡 Indice 2 : La formule est P = U × I. Identifie U et I dans l'énoncé : U = 230 V et I = 8,5 A.",
+    "💡 Indice 3 : Calcule 230 × 8,5. Le résultat est en watts (W). Pas besoin de convertir pour cette question."
+  ],
+  '2': [
+    "💡 Indice 1 : Calcule d'abord l'écart total de température : ΔT = T_cible − T_initiale.",
+    "💡 Indice 2 : Tu trouves ΔT = 60 − 18 = 42 °C. L'eau gagne 7 °C par heure.",
+    "💡 Indice 3 : Si tu gagnes 7 °C en 1 h, combien d'heures pour gagner 42 °C ? Pose : 42 ÷ 7."
+  ],
+  '3': [
+    "💡 Indice 1 : La formule est E = P × t. Mais attention aux UNITÉS !",
+    "💡 Indice 2 : Pour avoir E en kWh, il faut P en kW (pas en W). Convertis : 1955 W = ... kW ?",
+    "💡 Indice 3 : 1955 W = 1,955 kW. Maintenant calcule 1,955 × 6 (le temps trouvé en Q2). Arrondis à 2 décimales."
+  ],
+  '4': [
+    "💡 Indice 1 : Le coût se calcule à partir de l'énergie consommée et du prix du kWh.",
+    "💡 Indice 2 : Formule : Coût = E × prix. Tu as E = 11,73 kWh et prix = 0,25 €/kWh.",
+    "💡 Indice 3 : Pose 11,73 × 0,25. Arrondis à 2 chiffres après la virgule."
+  ],
+  '5a': [
+    "💡 Indice 1 : La loi des nœuds dit que le courant total = somme des courants dans chaque branche.",
+    "💡 Indice 2 : Les deux chauffe-eau sont IDENTIQUES, donc chacun appelle 8,5 A.",
+    "💡 Indice 3 : Additionne : 8,5 + 8,5 = ?"
+  ],
+  '5b': [
+    "💡 Indice 1 : Si la vitesse de chauffe DOUBLE, le temps nécessaire est DIVISÉ par 2.",
+    "💡 Indice 2 : Tu avais trouvé t = 6 h en Q2. Divise par 2.",
+    "💡 Indice 3 : 6 ÷ 2 = 3. C'est ta réponse en heures."
+  ],
+  '5c': [
+    "💡 Indice 1 : Calcule mentalement E avec 2 chauffe-eau : P_total = 2 × 1,955 = 3,91 kW. Et t' = 3 h.",
+    "💡 Indice 2 : E = 3,91 × 3 = 11,73 kWh. C'est exactement la même valeur qu'avec 1 seul appareil !",
+    "💡 Indice 3 : Si l'énergie est identique, le coût l'est aussi. La puissance x2 est compensée par le temps ÷2."
+  ]
+};
+
+const essais = {};
+const validees = new Set();
+
+function arrondir(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function majScore() {
+  document.getElementById('score').textContent = validees.size;
+}
+
+function afficherFeedback(qId, type, message) {
+  const fb = document.getElementById('q' + qId + '-feedback');
+  fb.className = 'feedback ' + type;
+  fb.innerHTML = message;
+  fb.style.display = 'block';
+}
+
+function verifier(qId) {
+  if (validees.has(qId)) return;
+
+  const rep = reponses[qId];
+  let estCorrect = false;
+
+  if (rep.type === 'num') {
+    const input = document.getElementById('q' + qId + '-input');
+    const val = parseFloat(input.value.replace(',', '.'));
+    if (isNaN(val)) {
+      afficherFeedback(qId, 'indice', "⚠️ Saisis un nombre avant de valider (utilise un point ou une virgule pour les décimales).");
+      return;
+    }
+    estCorrect = Math.abs(arrondir(val) - rep.val) <= rep.tol;
+  } else if (rep.type === 'qcm') {
+    const choix = document.querySelector('input[name="q' + qId + '"]:checked');
+    if (!choix) {
+      afficherFeedback(qId, 'indice', "⚠️ Sélectionne une réponse avant de valider.");
+      return;
+    }
+    estCorrect = (choix.value === rep.val);
+  }
+
+  if (estCorrect) {
+    validees.add(qId);
+    majScore();
+    afficherFeedback(qId, 'correct', "✅ <strong>Bravo !</strong> Réponse correcte. Tu peux passer à la question suivante.");
+    const q = document.querySelector('[data-q="' + qId + '"]');
+    q.querySelectorAll('input, button').forEach(el => el.disabled = true);
+  } else {
+    essais[qId] = (essais[qId] || 0) + 1;
+    const numEssai = essais[qId];
+    const indicesQ = indices[qId];
+
+    if (numEssai <= indicesQ.length) {
+      const indice = indicesQ[numEssai - 1];
+      afficherFeedback(qId, 'indice',
+        "❌ Ce n'est pas la bonne réponse. <br><br>" + indice +
+        "<br><br><em>Reprends ton brouillon, refais le calcul, puis essaie à nouveau.</em>"
+      );
+    } else {
+      let solution;
+      if (rep.type === 'num') {
+        solution = rep.val;
+      } else {
+        solution = rep.val + " (la bonne réponse)";
+      }
+      afficherFeedback(qId, 'solution',
+        "❌ Tous les indices ont été donnés. La réponse attendue est : <strong>" + solution + "</strong>." +
+        "<br><br>Reprends bien le raisonnement étape par étape sur ton brouillon, et pose-toi la question : quelle formule fallait-il utiliser ? quelles unités ? Ce sont les points à retenir."
+      );
+    }
+  }
+}
+</script>
+
+</body>
+</html>
